@@ -190,9 +190,11 @@ const GAMES = [
     tags:['1-4 Players','Online Co-op'], status:'Out now', released:true,
     steam:{ id:4383880, url:'https://store.steampowered.com/app/4383880/Huntin_Buddies/' },
     trailer:{ yt:'T0n-pTNVLlg' } },
-  { slug:'welcome-to-earth', title:'Welcome to Earth', img:'assets/ph2.jpg', placeholder:true,
+  { slug:'welcome-to-earth', title:'Welcome to Earth', img:'assets/wte.jpg',
     hook:'A million aliens are heading for the highway. Place your defences and hold the town.',
-    tags:['Swarm defence'], status:'Announcing soon', steam:null, trailer:null },
+    tags:['Swarm defence'], status:'Coming soon',
+    steam:{ id:5661320, url:'https://store.steampowered.com/app/5661320/Welcome_To_Earth/' },
+    trailer:{ yt:'gfKNP0TRxxE' } },
   { slug:'rick-rack', title:'Rick Rack', img:'assets/rr.jpg',
     hook:'Rick Rack uses time loop very delicately, each day all drivers drive out to their destinations at the same time.',
     tags:['Single-player','Time-loop driving'], status:'Out now', released:true,
@@ -219,7 +221,8 @@ const GAMES = [
     steam:{ id:3783630, url:'https://store.steampowered.com/app/3783630/WorldWasGray/' },
     trailer:{ drive:'1Rwn59gmwYNLJrCRWJEjMd_8yQIG7Qkp6' } }
 ];
-const SIZE = [1, .82, .76, .66, .62, .58, .54, .5];   // blob size by priority; later games use the last value
+const SIZE = [1, .92, .88, .56, .53, .5, .47, .44];   // blob size by priority; later games use the last value
+const FEATURED = 3;       // the first this many games are featured: bigger, and they float in the upper part of the stage
 
 /* ───────── Setup ───────── */
 const $ = s => document.querySelector(s);
@@ -277,7 +280,7 @@ const blobs = GAMES.map((g, i) => {
   el.addEventListener('pointerenter', () => {
     if (TOUCH) return; b.hoverT = 1;
     const now = performance.now();
-    if (phase === 'menu' && openIdx !== i && now - lastHover > 110 && now - menuAt > 1600) { lastHover = now; play('hover' + (1 + Math.floor(Math.random() * 3)), .5); }
+    if (phase === 'menu' && openIdx !== i && now - lastHover > 110 && now - menuAt > 1600) { lastHover = now; play('hover' + (1 + Math.floor(Math.random() * 2)), .5); }
   });
   el.addEventListener('pointerleave', () => { b.hoverT = 0; });
   el.addEventListener('click', ev => { ev.stopPropagation(); if (phase === 'menu' && openIdx !== i) go(g.slug); });
@@ -309,7 +312,7 @@ function layout() {
   if (mobile) {
     let y = TOP + 20;
     blobs.forEach((b, k) => {
-      const rx = Math.max(W * .3, W * (.41 - k * .014)), ry = rx / ASP;
+      const rx = k < FEATURED ? W * .44 : Math.max(W * .28, W * (.36 - (k - FEATURED) * .014)), ry = rx / ASP;
       b.sT = ry; y += ry; b.tx = W / 2 + (k % 2 ? 1 : -1) * W * .06; b.ty = y; y += ry + 52;
     });
     stageH = y + FOOT + 30;
@@ -321,7 +324,7 @@ function layout() {
     let sum = 0; free.forEach((b, k) => { b.wt = SIZE[Math.min(k, SIZE.length - 1)]; sum += b.wt * b.wt; });
     let k = Math.sqrt((openIdx >= 0 ? .36 : .43) * rw * rh / (Math.PI * ASP * sum));
     k = Math.min(k, rw * .47 / ASP, rh * .3);
-    free.forEach(b => { b.sT = k * b.wt; });
+    free.forEach(b => { b.sT = k * b.wt; b.bias = b.i < FEATURED ? -.22 : .26; });   // featured games rise, the rest settle below
   }
   svg.setAttribute('width', W); svg.setAttribute('height', stageH);
   svg.setAttribute('viewBox', `0 0 ${W} ${stageH}`);
@@ -364,7 +367,7 @@ function step(dt, t) {
     }
     if (phase === 'intro') { b.x += (orbX - b.x) * ease(8); b.y += (orbY - b.y) * ease(8); continue; }
     const pull = b.wt >= 1 ? 4 : .7 + .9 * (b.wt || .5) * (b.wt || .5);
-    b.vx += (cx - b.x) * kx * pull * dt; b.vy += (cy - b.y) * ky * pull * dt;
+    b.vx += (cx - b.x) * kx * pull * dt; b.vy += (cy + (b.bias || 0) * rh - b.y) * ky * pull * dt;
     if (!REDUCED) { b.vx += Math.sin(t * .31 + b.dp) * 7 * dt; b.vy += Math.cos(t * .27 + b.dp * 1.7) * 7 * dt; }
     const damp = Math.exp(-dt * 2.4); b.vx *= damp; b.vy *= damp;
     b.x += b.vx * dt; b.y += b.vy * dt;
@@ -616,7 +619,7 @@ function drawOrb(t) {
 }
 
 /* ───────── Sound ───────── */
-const SOUNDS = { idle: 'assets/snd/idle.mp3', click: 'assets/snd/click.mp3', boom: 'assets/snd/boom.mp3', hover1: 'assets/snd/hover1.mp3', hover2: 'assets/snd/hover2.mp3', hover3: 'assets/snd/hover3.mp3' };
+const SOUNDS = { idle: 'assets/snd/idle.mp3', click: 'assets/snd/click.mp3', boom: 'assets/snd/boom.mp3', hover1: 'assets/snd/hover1.mp3', hover2: 'assets/snd/hover2.mp3' };
 const IDLE_LOOP = [.25, 16.25];          // seconds: the idle file repeats every 16 s
 let actx = null, master = null, gesture = false, muted = false, idleSrc = null, idleGain = null, lastHover = 0, menuAt = 0;
 const buf = {}, tag = {};   // tag: plain <audio> fallback, used when the page is opened from disk and the browser refuses to fetch files
